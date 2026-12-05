@@ -50,7 +50,11 @@
 /* Bits 6:4 are unused. Clean means locked with no faults */
 #define GATE_DRIVER_STATUS_MASK 0x8FU
 #define GATE_DRIVER_STATUS_LOCKED 0x80U
+#define GATE_DRIVER_STATUS_UVLO 0x01U
 #define GATE_DRIVER_STATUS_CLEAN 0x80U
+
+/* On a current limited supply the bulk caps take ~170 ms to charge, so the MCU can boot before VCC is up */
+#define GATE_DRIVER_UVLO_TIMEOUT_MS 500U
 
 /*******************************************************************************************************************************
  * Private Variables
@@ -103,6 +107,26 @@ static bool _gate_driver_update_reg(uint8_t reg, uint8_t mask, uint8_t value) {
   return check == new_value;
 }
 
+/* VCC UVLO isn't latched, it clears once VCC rises above 5.5 V */
+static bool _gate_driver_wait_vcc(void) {
+  uint32_t start = HAL_GetTick();
+  uint8_t status;
+
+  do {
+    if (!gate_driver_read_status(&status)) {
+      return false;
+    }
+
+    if ((status & GATE_DRIVER_STATUS_UVLO) == 0U) {
+      return true;
+    }
+
+    HAL_Delay(1U);
+  } while ((HAL_GetTick() - start) < GATE_DRIVER_UVLO_TIMEOUT_MS);
+
+  return false;
+}
+
 static bool _gate_driver_fail(const char *step) {
   printf("gate driver %s failed\r\n", step);
   return false;
@@ -117,6 +141,10 @@ bool gate_driver_init(I2C_HandleTypeDef *hi2c) {
     return _gate_driver_fail("status read");
   }
   printf("gate driver status at boot 0x%02X\r\n", status);
+
+  if (!_gate_driver_wait_vcc()) {
+    return _gate_driver_fail("vcc uvlo wait");
+  }
 
   /* Unlocked forces all gate outputs low, so any failure past here leaves the bridge off */
   if (!_gate_driver_write_reg(GATE_DRIVER_REG_LOCK, GATE_DRIVER_UNLOCK)) {
