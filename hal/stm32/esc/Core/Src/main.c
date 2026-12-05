@@ -21,7 +21,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdio.h>
 
+#include "stdio_uart.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -90,7 +92,10 @@ int main(void)
   MX_GPIO_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
+  stdio_uart_init(&huart1);
 
+  printf("\r\nesc fw boot\r\n");
+  printf("sysclk %lu Hz\r\n", (unsigned long)HAL_RCC_GetSysClockFreq());
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -100,6 +105,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    HAL_GPIO_TogglePin(STATUS1_GPIO_Port, STATUS1_Pin);
+    HAL_Delay(500);
   }
   /* USER CODE END 3 */
 }
