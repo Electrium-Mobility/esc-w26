@@ -49,6 +49,8 @@ extern "C" {
 
 /* USER CODE END EM */
 
+void HAL_TIM_MspPostInit(TIM_HandleTypeDef *htim);
+
 /* Exported functions prototypes ---------------------------------------------*/
 void Error_Handler(void);
 
@@ -57,8 +59,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define STATUS1_Pin GPIO_PIN_4
-#define STATUS1_GPIO_Port GPIOB
+#define STAT1_Pin GPIO_PIN_4
+#define STAT1_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
