@@ -184,6 +184,11 @@ bool gate_driver_read_status(uint8_t *status) {
   return _gate_driver_read_reg(GATE_DRIVER_REG_STATUS, status);
 }
 
+/* CLEAR isn't a protected register, so this works while locked */
+bool gate_driver_clear_faults(void) {
+  return _gate_driver_write_reg(GATE_DRIVER_REG_CLEAR, GATE_DRIVER_CLEAR_ALL);
+}
+
 bool gate_driver_check_lock(void) {
   uint8_t status;
   uint8_t before;

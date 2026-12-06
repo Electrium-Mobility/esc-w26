@@ -23,6 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
 
+#include "fault.h"
 #include "gate_driver.h"
 #include "pwm.h"
 #include "stdio_uart.h"
@@ -35,7 +36,10 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+/* TODO: remove with the break test. Steps of the 500 ms loop */
+#define BREAK_TEST_TRIP 10U
+#define BREAK_TEST_CAUSE_GONE 11U
+#define BREAK_TEST_CLEAR 13U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -52,6 +56,8 @@ UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
 static bool gate_driver_ok = false;
+static bool fault_logged = false;
+static uint32_t break_test_step = 0U;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -66,7 +72,45 @@ static void MX_TIM1_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void fault_poll(void) {
+  static const char *const names[] = {"none", "reset", "vds", "thsd", "vcc uvlo", "unknown"};
+  bool active = hal_fault_is_active();
+  HalFault_t fault;
+  uint8_t status = 0U;
 
+  // log once per fault, the break has already turned the outputs off
+  if (active && !fault_logged) {
+    fault = hal_fault_get();
+    gate_driver_read_status(&status);
+    printf("fault %s, driver status 0x%02X, outputs %s\r\n", (fault <= HAL_FAULT_UNKNOWN) ? names[fault] : "?", status,
+           hal_pwm_outputs_enabled() ? "on" : "off");
+  }
+
+  fault_logged = active;
+}
+
+// TODO: remove break test, motor disconnected only
+static void break_test_run(void) {
+  break_test_step++;
+
+  if (break_test_step == BREAK_TEST_TRIP) {
+    // active high polarity trips the break through the BKIN pin and filter while nFAULT stays high
+    HAL_GPIO_WritePin(MARKER_GPIO_Port, MARKER_Pin, GPIO_PIN_SET);
+    SET_BIT(TIM1->BDTR, TIM_BDTR_BKP);
+    printf("break test trip\r\n");
+  } else if (break_test_step == BREAK_TEST_CAUSE_GONE) {
+    // cause gone but not cleared, so the outputs must stay off
+    CLEAR_BIT(TIM1->BDTR, TIM_BDTR_BKP);
+    HAL_GPIO_WritePin(MARKER_GPIO_Port, MARKER_Pin, GPIO_PIN_RESET);
+    hal_pwm_enable_outputs();
+    printf("break test enable without clear, outputs %s\r\n", hal_pwm_outputs_enabled() ? "on" : "off");
+  } else if (break_test_step == BREAK_TEST_CLEAR) {
+    hal_fault_clear();
+    hal_pwm_enable_outputs();
+    printf("break test clear, outputs %s\r\n", hal_pwm_outputs_enabled() ? "on" : "off");
+    break_test_step = 0U;
+  }
+}
 /* USER CODE END 0 */
 
 /**
@@ -112,6 +156,7 @@ int main(void)
   printf("gate driver lock check %s\r\n", gate_driver_check_lock() ? "pass" : "fail");
 
   hal_pwm_init();
+  hal_fault_init();
 
   // TODO: remove phase state scope test, motor disconnected only
   if (gate_driver_ok) {
@@ -119,7 +164,7 @@ int main(void)
     hal_pwm_set_duty(0.5f);
     hal_pwm_set_phase_states(test_states);
     hal_pwm_enable_outputs();
-    printf("pwm test U pwm, V low, W hiz\r\n");
+    printf("pwm test U pwm, V low, W hiz, outputs %s\r\n", hal_pwm_outputs_enabled() ? "on" : "off");
   }
   /* USER CODE END 2 */
 
@@ -131,6 +176,10 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
     HAL_GPIO_TogglePin(STAT1_GPIO_Port, STAT1_Pin);
+    fault_poll();
+    if (gate_driver_ok) {
+      break_test_run();
+    }
     HAL_Delay(500);
   }
   /* USER CODE END 3 */
@@ -243,6 +292,7 @@ static void MX_TIM1_Init(void)
 
   TIM_ClockConfigTypeDef sClockSourceConfig = {0};
   TIM_MasterConfigTypeDef sMasterConfig = {0};
+  TIMEx_BreakInputConfigTypeDef sBreakInputConfig = {0};
   TIM_OC_InitTypeDef sConfigOC = {0};
   TIM_BreakDeadTimeConfigTypeDef sBreakDeadTimeConfig = {0};
 
@@ -276,6 +326,13 @@ static void MX_TIM1_Init(void)
   {
     Error_Handler();
   }
+  sBreakInputConfig.Source = TIM_BREAKINPUTSOURCE_BKIN;
+  sBreakInputConfig.Enable = TIM_BREAKINPUTSOURCE_ENABLE;
+  sBreakInputConfig.Polarity = TIM_BREAKINPUTSOURCE_POLARITY_HIGH;
+  if (HAL_TIMEx_ConfigBreakInput(&htim1, TIM_BREAKINPUT_BRK, &sBreakInputConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
   sConfigOC.OCMode = TIM_OCMODE_PWM1;
   sConfigOC.Pulse = 0;
   sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
@@ -299,9 +356,9 @@ static void MX_TIM1_Init(void)
   sBreakDeadTimeConfig.OffStateIDLEMode = TIM_OSSI_ENABLE;
   sBreakDeadTimeConfig.LockLevel = TIM_LOCKLEVEL_OFF;
   sBreakDeadTimeConfig.DeadTime = 85;
-  sBreakDeadTimeConfig.BreakState = TIM_BREAK_DISABLE;
-  sBreakDeadTimeConfig.BreakPolarity = TIM_BREAKPOLARITY_HIGH;
-  sBreakDeadTimeConfig.BreakFilter = 0;
+  sBreakDeadTimeConfig.BreakState = TIM_BREAK_ENABLE;
+  sBreakDeadTimeConfig.BreakPolarity = TIM_BREAKPOLARITY_LOW;
+  sBreakDeadTimeConfig.BreakFilter = 7;
   sBreakDeadTimeConfig.BreakAFMode = TIM_BREAK_AFMODE_INPUT;
   sBreakDeadTimeConfig.Break2State = TIM_BREAK2_DISABLE;
   sBreakDeadTimeConfig.Break2Polarity = TIM_BREAK2POLARITY_HIGH;
@@ -382,12 +439,19 @@ static void MX_GPIO_Init(void)
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOF_CLK_ENABLE();
   __HAL_RCC_GPIOE_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
-  __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(STAT1_GPIO_Port, STAT1_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, MARKER_Pin|STAT1_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin : MARKER_Pin */
+  GPIO_InitStruct.Pin = MARKER_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  HAL_GPIO_Init(MARKER_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : STAT1_Pin */
   GPIO_InitStruct.Pin = STAT1_Pin;

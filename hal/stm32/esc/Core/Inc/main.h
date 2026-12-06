@@ -59,6 +59,10 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define NFAULT_Pin GPIO_PIN_15
+#define NFAULT_GPIO_Port GPIOE
+#define MARKER_Pin GPIO_PIN_10
+#define MARKER_GPIO_Port GPIOB
 #define STAT1_Pin GPIO_PIN_4
 #define STAT1_GPIO_Port GPIOB
 

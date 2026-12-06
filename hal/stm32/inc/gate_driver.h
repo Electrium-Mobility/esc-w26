@@ -43,6 +43,12 @@ bool gate_driver_init(I2C_HandleTypeDef *hi2c);
 bool gate_driver_read_status(uint8_t *status);
 
 /**
+ * @brief   Clears the gate driver's latched faults
+ * @return  True if the write was acknowledged
+ */
+bool gate_driver_clear_faults(void);
+
+/**
  * @brief   Tries a protected write while locked and checks the register kept its value
  * @return  True if the driver is locked and the write was ignored
  */

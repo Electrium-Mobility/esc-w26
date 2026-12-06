@@ -16,6 +16,7 @@
 #include "stm32g4xx_hal.h"
 
 /* Intra-component Headers */
+#include "fault.h"
 #include "pwm.h"
 
 /*******************************************************************************************************************************
@@ -86,6 +87,11 @@ bool hal_pwm_outputs_enabled(void) {
 }
 
 void hal_pwm_enable_outputs(void) {
+  // a tripped break stays off until hal_fault_clear
+  if (hal_fault_is_active()) {
+    return;
+  }
+
   SET_BIT(TIM1->BDTR, TIM_BDTR_MOE);
 }
 
