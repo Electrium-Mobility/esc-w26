@@ -47,12 +47,19 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     ${CMAKE_SOURCE_DIR}/../src/stdio_uart.c
     ${CMAKE_SOURCE_DIR}/../src/gate_driver.c
+    ${CMAKE_SOURCE_DIR}/../src/pwm.c
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
     ${CMAKE_SOURCE_DIR}/../inc
+)
+
+# Quote includes only, so hal/common/inc/time.h can't shadow <time.h>
+target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
+    $<$<COMPILE_LANGUAGE:C>:-iquote${CMAKE_SOURCE_DIR}/../../common/inc>
+    $<$<COMPILE_LANGUAGE:C>:-iquote${CMAKE_SOURCE_DIR}/../../../core/inc>
 )
 
 # Add project symbols (macros)

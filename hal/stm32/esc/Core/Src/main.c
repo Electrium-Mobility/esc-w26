@@ -24,6 +24,7 @@
 #include <stdio.h>
 
 #include "gate_driver.h"
+#include "pwm.h"
 #include "stdio_uart.h"
 /* USER CODE END Includes */
 
@@ -109,6 +110,17 @@ int main(void)
   gate_driver_ok = gate_driver_init(&hi2c3);
   printf("gate driver %s\r\n", gate_driver_ok ? "ok" : "init failed");
   printf("gate driver lock check %s\r\n", gate_driver_check_lock() ? "pass" : "fail");
+
+  hal_pwm_init();
+
+  // TODO: remove phase state scope test, motor disconnected only
+  if (gate_driver_ok) {
+    const PwmPhaseState_t test_states[NUM_MOTOR_PHASES] = {PWM_PHASE_PWM, PWM_PHASE_LOW, PWM_PHASE_HIZ};
+    hal_pwm_set_duty(0.5f);
+    hal_pwm_set_phase_states(test_states);
+    hal_pwm_enable_outputs();
+    printf("pwm test U pwm, V low, W hiz\r\n");
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */

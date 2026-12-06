@@ -29,6 +29,7 @@
 #define BOARD_HSE_FREQ_HZ 32000000U /* X1 */
 #define BOARD_SYSCLK_FREQ_HZ 170000000U
 #define BOARD_PWM_FREQ_HZ 20000U
+#define BOARD_PWM_MAX_DUTY 0.85f /* low side on >= 15 % so the bootstrap caps refill */
 #define BOARD_DRIVER_MIN_DEADTIME_NS 150U /* DS13630 tDT, driver adds it itself when DTMIN = 1 */
 
 /* ADC */
@@ -65,6 +66,6 @@
 #define MOTOR_RATED_V 24.0f
 #define MOTOR_RATED_A 3.5f
 
-// TODO: dead time, duty cap, OV/UV trips, throttle window, hall mapping. Need bench values first
+// TODO: OV/UV trips, throttle window, hall mapping. Need bench values first
 
 /** @} */
