@@ -68,3 +68,7 @@ This repository contains all the firmware and hardware for Electrium Mobility's 
 
 ## Assembled Board
 ⚠️Under Construction⚠️
+
+## Commutation
+<img src="docs/images/trapezoidal_commutation.drawio.png" width="90%">
+⚠️Under Construction⚠️
