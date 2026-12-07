@@ -50,6 +50,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/../src/pwm.c
     ${CMAKE_SOURCE_DIR}/../src/fault.c
     ${CMAKE_SOURCE_DIR}/../src/gpio.c
+    ${CMAKE_SOURCE_DIR}/../../../commutation/src/trapezoidal.c
+    ${CMAKE_SOURCE_DIR}/../../../core/src/drive.c
 )
 
 # Add include paths
@@ -62,6 +64,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
     $<$<COMPILE_LANGUAGE:C>:-iquote${CMAKE_SOURCE_DIR}/../../common/inc>
     $<$<COMPILE_LANGUAGE:C>:-iquote${CMAKE_SOURCE_DIR}/../../../core/inc>
+    $<$<COMPILE_LANGUAGE:C>:-iquote${CMAKE_SOURCE_DIR}/../../../commutation/inc>
 )
 
 # Add project symbols (macros)

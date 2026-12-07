@@ -8,6 +8,7 @@
  *******************************************************************************************************************************/
 
 /* Standard library Headers */
+#include <stddef.h>
 #include <stdint.h>
 
 /* Inter-component Headers */
@@ -24,6 +25,7 @@
 extern TIM_HandleTypeDef htim2;
 
 static volatile uint8_t hall_state = 0U;
+static HalHallCallback_t hall_callback = NULL;
 
 /*******************************************************************************************************************************
  * Function Definitions
@@ -51,9 +53,17 @@ uint32_t hal_gpio_get_hall_timestamp_us(void) {
   return 0U;
 }
 
+void hal_gpio_set_hall_callback(HalHallCallback_t callback) {
+  hall_callback = callback;
+}
+
 // TIM2 XORs the three halls and fires once per filtered edge
 void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
   if (htim->Instance == TIM2) {
     hall_state = _gpio_read_hall();
+
+    if (hall_callback != NULL) {
+      hall_callback(hall_state);
+    }
   }
 }

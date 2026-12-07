@@ -56,13 +56,16 @@ uint8_t trapezoidal_hall_to_step(uint8_t hall)
 
 bool trapezoidal_get_phase_states(uint8_t hall, bool reverse, PwmPhaseState_t states[NUM_MOTOR_PHASES])
 {
+    return trapezoidal_get_step_states(trapezoidal_hall_to_step(hall), reverse, states);
+}
+
+bool trapezoidal_get_step_states(uint8_t step, bool reverse, PwmPhaseState_t states[NUM_MOTOR_PHASES])
+{
     if (states == NULL) {
         return false;
     }
 
-    uint8_t step = trapezoidal_hall_to_step(hall);
-
-    if (step == TRAPEZOIDAL_STEP_INVALID) {
+    if (step >= TRAPEZOIDAL_NUM_STEPS) {
         // a bad reading must never pick a pair to drive
         for (uint32_t i = 0U; i < (uint32_t)NUM_MOTOR_PHASES; i++) {
             states[i] = PWM_PHASE_HIZ;

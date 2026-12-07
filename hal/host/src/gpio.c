@@ -36,3 +36,8 @@ uint8_t hal_gpio_get_hall_state(void) {
 uint32_t hal_gpio_get_hall_timestamp_us(void) {
     return hal_host_state.hall_timestamp_us;
 }
+
+void hal_gpio_set_hall_callback(HalHallCallback_t callback) {
+    /* No hall interrupt on host */
+    (void)callback;
+}

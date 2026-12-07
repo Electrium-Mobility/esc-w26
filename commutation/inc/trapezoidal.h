@@ -59,6 +59,15 @@ uint8_t trapezoidal_hall_to_step(uint8_t hall);
  */
 bool trapezoidal_get_phase_states(uint8_t hall, bool reverse, PwmPhaseState_t states[NUM_MOTOR_PHASES]);
 
+/**
+ * @brief   Get the state of each phase for a forward step and direction
+ * @param   step Forward commutation step (0-5)
+ * @param   reverse true to drive in reverse
+ * @param   states Output state for each motor phase, all floating on invalid input
+ * @return  true if the step is valid, false otherwise
+ */
+bool trapezoidal_get_step_states(uint8_t step, bool reverse, PwmPhaseState_t states[NUM_MOTOR_PHASES]);
+
 /** @} */
 
 /** @} */

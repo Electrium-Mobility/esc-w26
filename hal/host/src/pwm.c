@@ -62,3 +62,17 @@ void hal_pwm_disable_outputs(void) {
 bool hal_pwm_outputs_enabled(void) {
     return hal_host_state.pwm_outputs_enabled;
 }
+
+void hal_pwm_enable_outputs(void) {
+    hal_host_state.pwm_outputs_enabled = 1;
+}
+
+void hal_pwm_set_phase_states(const PwmPhaseState_t states[NUM_MOTOR_PHASES]) {
+    /* Phase states are not captured on host */
+    (void)states;
+}
+
+void hal_pwm_set_duty(float duty) {
+    /* Duty is not captured on host */
+    (void)duty;
+}

@@ -22,12 +22,15 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <stdlib.h>
 
+#include "drive.h"
 #include "fault.h"
 #include "gate_driver.h"
 #include "gpio.h"
 #include "pwm.h"
 #include "stdio_uart.h"
+#include "trapezoidal.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -37,10 +40,22 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+/* 1 runs the scope tests with the motor disconnected, 0 runs the drive */
+#define BENCH_SCOPE_TEST 1
+
+/* The bulk caps charge through the bench supply current limit, ~0.2 s at 0.2 A */
+#define VM_SETTLE_MS 1000U
+
+#define CMD_LINE_SIZE 16U
+#define SLOW_TICK_MS 500U
+
 /* TODO: remove with the break test. Steps of the 500 ms loop */
 #define BREAK_TEST_TRIP 10U
 #define BREAK_TEST_CAUSE_GONE 11U
 #define BREAK_TEST_CLEAR 13U
+
+/* TODO: remove with the scope test. At the cap for the bootstrap check */
+#define SCOPE_TEST_DUTY 0.85f
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -61,6 +76,10 @@ static bool gate_driver_ok = false;
 static bool fault_logged = false;
 static uint32_t break_test_step = 0U;
 static uint8_t hall_test_last = 0xFFU;
+static bool hall_fault_logged = false;
+static char cmd_line[CMD_LINE_SIZE];
+static uint32_t cmd_len = 0U;
+static uint32_t slow_tick_ms = 0U;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -116,7 +135,7 @@ static void break_test_run(void) {
   }
 }
 
-// TODO: remove hall test
+// logs every hall change, for turning the shaft by hand
 static void hall_test_run(void) {
   uint8_t hall = hal_gpio_get_hall_state();
 
@@ -124,6 +143,119 @@ static void hall_test_run(void) {
     printf("hall %u (%u%u%u) %s\r\n", hall, (hall >> 2) & 1U, (hall >> 1) & 1U, hall & 1U,
            ((hall == 0U) || (hall == 7U)) ? "invalid" : "valid");
     hall_test_last = hall;
+  }
+}
+
+static void hall_fault_poll(void) {
+  DriveStatus_t status;
+
+  drive_get_status(&status);
+
+  // log once per fault, the outputs are already off
+  if (status.hall_fault && !hall_fault_logged) {
+    printf("hall fault, hall %u, c to clear\r\n", status.hall);
+  }
+
+  hall_fault_logged = status.hall_fault;
+}
+
+// nano printf has no %f, so duties print in tenths of a percent
+static void status_print(void) {
+  DriveStatus_t status;
+  unsigned long duty;
+  unsigned long target;
+
+  drive_get_status(&status);
+  duty = (unsigned long)((status.duty * 1000.0f) + 0.5f);
+  target = (unsigned long)((status.duty_target * 1000.0f) + 0.5f);
+
+  printf("duty %lu.%lu of %lu.%lu %%, %s %s, map %u, hall %u, outputs %s%s%s\r\n", duty / 10UL, duty % 10UL,
+         target / 10UL, target % 10UL, status.running ? "running" : "stopped", status.reverse ? "rev" : "fwd",
+         status.mapping, status.hall, hal_pwm_outputs_enabled() ? "on" : "off", status.hall_fault ? ", hall fault" : "",
+         hal_fault_is_active() ? ", driver fault" : "");
+}
+
+// the winning line replaces hall_to_step in trapezoidal.c
+static void mapping_print(uint8_t mapping) {
+  printf("map %u: {", mapping);
+
+  for (uint8_t hall = 0U; hall < 8U; hall++) {
+    uint8_t step = drive_get_mapped_step(hall);
+
+    if (step < TRAPEZOIDAL_NUM_STEPS) {
+      printf("%uU", step);
+    } else {
+      printf("0xFFU");
+    }
+
+    printf("%s", (hall < 7U) ? ", " : "}\r\n");
+  }
+}
+
+static void cmd_run(const char *line) {
+  char *end;
+  long value = strtol(&line[1], &end, 10);
+  bool number = (end != &line[1]) && (value >= 0L);
+  bool ok = true;
+
+  if (!gate_driver_ok) {
+    printf("refused, gate driver init failed\r\n");
+    return;
+  }
+
+  switch (line[0]) {
+    case 'd':
+      ok = number && drive_set_duty((float)value / 100.0f);
+      break;
+
+    case 's':
+      drive_stop();
+      break;
+
+    case 'f':
+    case 'r':
+      ok = drive_set_reverse(line[0] == 'r');
+      break;
+
+    case 'm':
+      ok = number && (value < (long)DRIVE_NUM_MAPPINGS) && drive_set_mapping((uint8_t)value);
+      break;
+
+    case 'c':
+      ok = drive_clear_fault();
+      break;
+
+    case '?':
+      break;
+
+    default:
+      printf("d <0-85> duty %%, s stop, f fwd, r rev, m <0-11> mapping, c clear faults, ? status\r\n");
+      return;
+  }
+
+  printf("%s\r\n", ok ? "ok" : "refused");
+
+  if ((line[0] == 'm') && ok) {
+    mapping_print((uint8_t)value);
+  }
+
+  status_print();
+}
+
+static void cmd_poll(void) {
+  char c;
+
+  while (stdio_uart_read_char(&c)) {
+    if ((c != '\r') && (c != '\n')) {
+      // an overlong line is cut short instead of overflowing
+      if (cmd_len < (CMD_LINE_SIZE - 1U)) {
+        cmd_line[cmd_len++] = c;
+      }
+    } else if (cmd_len > 0U) {
+      cmd_line[cmd_len] = '\0';
+      cmd_len = 0U;
+      cmd_run(cmd_line);
+    }
   }
 }
 /* USER CODE END 0 */
@@ -175,14 +307,21 @@ int main(void)
   hal_fault_init();
   hal_gpio_init();
 
+  HAL_Delay(VM_SETTLE_MS);
+
   // TODO: remove phase state scope test, motor disconnected only
-  if (gate_driver_ok) {
+  if (BENCH_SCOPE_TEST && gate_driver_ok) {
     const PwmPhaseState_t test_states[NUM_MOTOR_PHASES] = {PWM_PHASE_PWM, PWM_PHASE_LOW, PWM_PHASE_HIZ};
-    hal_pwm_set_duty(0.5f);
+    hal_pwm_set_duty(SCOPE_TEST_DUTY);
     hal_pwm_set_phase_states(test_states);
     hal_pwm_enable_outputs();
     printf("pwm test U pwm, V low, W hiz, outputs %s\r\n", hal_pwm_outputs_enabled() ? "on" : "off");
+  } else if (gate_driver_ok) {
+    drive_init(HAL_GetTick());
+    printf("drive ready, ? for commands\r\n");
   }
+
+  slow_tick_ms = HAL_GetTick();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -192,13 +331,37 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    HAL_GPIO_TogglePin(STAT1_GPIO_Port, STAT1_Pin);
-    fault_poll();
-    hall_test_run();
-    if (gate_driver_ok) {
-      break_test_run();
+    if (BENCH_SCOPE_TEST) {
+      HAL_GPIO_TogglePin(STAT1_GPIO_Port, STAT1_Pin);
+      fault_poll();
+      hall_test_run();
+      if (gate_driver_ok) {
+        break_test_run();
+      }
+      HAL_Delay(500);
+      continue;
     }
-    HAL_Delay(500);
+
+    // no blocking delays below, the ramp and the serial input run on every pass
+    uint32_t now = HAL_GetTick();
+
+    cmd_poll();
+
+    if (gate_driver_ok) {
+      drive_update(now);
+    }
+
+    // a log line per edge at speed would stall this loop
+    if (!drive_is_running()) {
+      hall_test_run();
+    }
+
+    if ((now - slow_tick_ms) >= SLOW_TICK_MS) {
+      slow_tick_ms = now;
+      HAL_GPIO_TogglePin(STAT1_GPIO_Port, STAT1_Pin);
+      fault_poll();
+      hall_fault_poll();
+    }
   }
   /* USER CODE END 3 */
 }

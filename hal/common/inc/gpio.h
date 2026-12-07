@@ -27,6 +27,11 @@
  * Private defines and enums
  *******************************************************************************************************************************/
 
+/**
+ * @brief   Called with the new Hall state on every Hall change, from interrupt context
+ */
+typedef void (*HalHallCallback_t)(uint8_t hall);
+
 /*******************************************************************************************************************************
  * Variables
  *******************************************************************************************************************************/
@@ -51,5 +56,11 @@ uint8_t hal_gpio_get_hall_state(void);
  * @return  Timestamp in microseconds
  */
 uint32_t hal_gpio_get_hall_timestamp_us(void);
+
+/**
+ * @brief   Sets the function called on every Hall change
+ * @param   callback Function to call, or NULL for none
+ */
+void hal_gpio_set_hall_callback(HalHallCallback_t callback);
 
 /** @} */
