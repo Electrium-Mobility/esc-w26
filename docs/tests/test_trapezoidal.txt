@@ -1,0 +1,15 @@
+hall  step  forward U V W  reverse U V W
+101   0     PWM LOW HIZ    LOW PWM HIZ
+001   1     HIZ LOW PWM    HIZ PWM LOW
+011   2     LOW HIZ PWM    PWM HIZ LOW
+010   3     LOW PWM HIZ    PWM LOW HIZ
+110   4     HIZ PWM LOW    HIZ LOW PWM
+100   5     PWM HIZ LOW    LOW HIZ PWM
+
+forward        pass
+reverse        pass
+invalid        pass
+one of each    pass
+neighbours     pass
+
+75 of 75 checks passed

@@ -35,7 +35,8 @@ typedef enum {
     HAL_FAULT_RESET,             /**< Device reset condition reported */
     HAL_FAULT_VDS_PROTECTION,    /**< VDS monitoring protection triggered */
     HAL_FAULT_THERMAL_SHUTDOWN,  /**< Thermal shutdown detected */
-    HAL_FAULT_VCC_UVLO           /**< VCC undervoltage lockout detected */
+    HAL_FAULT_VCC_UVLO,          /**< VCC undervoltage lockout detected */
+    HAL_FAULT_UNKNOWN            /**< Break latched but the driver reports no cause */
 } HalFault_t;
 
 /*******************************************************************************************************************************

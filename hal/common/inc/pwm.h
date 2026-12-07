@@ -23,6 +23,16 @@
  * @{
  */
 
+/**
+ * @brief   Per-phase output states
+ */
+typedef enum {
+    PWM_PHASE_HIZ, /**< Both FETs off */
+    PWM_PHASE_LOW, /**< Low side on */
+    PWM_PHASE_PWM, /**< Complementary PWM */
+    NUM_PWM_PHASE_STATES
+} PwmPhaseState_t;
+
 /*******************************************************************************************************************************
  * Private defines and enums
  *******************************************************************************************************************************/
@@ -56,5 +66,22 @@ void hal_pwm_disable_outputs(void);
  * @return  True if outputs are enabled, false otherwise
  */
 bool hal_pwm_outputs_enabled(void);
+
+/**
+ * @brief   Enables the inverter PWM outputs
+ */
+void hal_pwm_enable_outputs(void);
+
+/**
+ * @brief   Sets the state of each phase, all applied on the same timer clock
+ * @param   states State for each motor phase
+ */
+void hal_pwm_set_phase_states(const PwmPhaseState_t states[NUM_MOTOR_PHASES]);
+
+/**
+ * @brief   Sets the PWM duty cycle, clamped to the board maximum
+ * @param   duty Duty cycle from 0.0 to 1.0
+ */
+void hal_pwm_set_duty(float duty);
 
 /** @} */

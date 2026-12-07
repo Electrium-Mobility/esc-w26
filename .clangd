@@ -1,0 +1,9 @@
+If:
+  PathMatch: hal/stm32/.*
+CompileFlags:
+  CompilationDatabase: hal/stm32/esc/build/Debug
+---
+If:
+  PathExclude: hal/stm32/.*
+CompileFlags:
+  CompilationDatabase: build
