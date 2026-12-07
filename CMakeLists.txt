@@ -34,3 +34,22 @@ target_include_directories(esc PRIVATE
     hal/common/inc
     utils/inc
 )
+
+# Host unit tests
+enable_testing()
+
+add_executable(test_trapezoidal
+    tests/test_trapezoidal.c
+    commutation/src/trapezoidal.c
+)
+
+# Quote includes only, so hal/common/inc/time.h can't shadow <time.h>
+target_compile_options(test_trapezoidal PRIVATE
+    -Wall
+    -Wextra
+    -iquote${CMAKE_SOURCE_DIR}/commutation/inc
+    -iquote${CMAKE_SOURCE_DIR}/core/inc
+    -iquote${CMAKE_SOURCE_DIR}/hal/common/inc
+)
+
+add_test(NAME trapezoidal COMMAND test_trapezoidal)
