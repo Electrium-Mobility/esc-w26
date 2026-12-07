@@ -5,6 +5,9 @@ project(esc)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+# compile_commands.json for clangd
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # Automatically collect all .c files from core/src and platform/host (and platform/common/src)
 file(GLOB CORE_SOURCES core/src/*.c)
 file(GLOB COMMUTATION_SOURCES commutation/src/*.c)
