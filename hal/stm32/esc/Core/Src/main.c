@@ -25,6 +25,7 @@
 
 #include "fault.h"
 #include "gate_driver.h"
+#include "gpio.h"
 #include "pwm.h"
 #include "stdio_uart.h"
 /* USER CODE END Includes */
@@ -51,6 +52,7 @@
 I2C_HandleTypeDef hi2c3;
 
 TIM_HandleTypeDef htim1;
+TIM_HandleTypeDef htim2;
 
 UART_HandleTypeDef huart1;
 
@@ -58,6 +60,7 @@ UART_HandleTypeDef huart1;
 static bool gate_driver_ok = false;
 static bool fault_logged = false;
 static uint32_t break_test_step = 0U;
+static uint8_t hall_test_last = 0xFFU;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -66,6 +69,7 @@ static void MX_GPIO_Init(void);
 static void MX_USART1_UART_Init(void);
 static void MX_I2C3_Init(void);
 static void MX_TIM1_Init(void);
+static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -111,6 +115,17 @@ static void break_test_run(void) {
     break_test_step = 0U;
   }
 }
+
+// TODO: remove hall test
+static void hall_test_run(void) {
+  uint8_t hall = hal_gpio_get_hall_state();
+
+  if (hall != hall_test_last) {
+    printf("hall %u (%u%u%u) %s\r\n", hall, (hall >> 2) & 1U, (hall >> 1) & 1U, hall & 1U,
+           ((hall == 0U) || (hall == 7U)) ? "invalid" : "valid");
+    hall_test_last = hall;
+  }
+}
 /* USER CODE END 0 */
 
 /**
@@ -145,6 +160,7 @@ int main(void)
   MX_USART1_UART_Init();
   MX_I2C3_Init();
   MX_TIM1_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   stdio_uart_init(&huart1);
 
@@ -157,6 +173,7 @@ int main(void)
 
   hal_pwm_init();
   hal_fault_init();
+  hal_gpio_init();
 
   // TODO: remove phase state scope test, motor disconnected only
   if (gate_driver_ok) {
@@ -177,6 +194,7 @@ int main(void)
     /* USER CODE BEGIN 3 */
     HAL_GPIO_TogglePin(STAT1_GPIO_Port, STAT1_Pin);
     fault_poll();
+    hall_test_run();
     if (gate_driver_ok) {
       break_test_run();
     }
@@ -377,6 +395,60 @@ static void MX_TIM1_Init(void)
 }
 
 /**
+  * @brief TIM2 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_TIM2_Init(void)
+{
+
+  /* USER CODE BEGIN TIM2_Init 0 */
+
+  /* USER CODE END TIM2_Init 0 */
+
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_HallSensor_InitTypeDef sConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+
+  /* USER CODE BEGIN TIM2_Init 1 */
+
+  /* USER CODE END TIM2_Init 1 */
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 169;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 4294967295;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV4;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_Base_Init(&htim2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&htim2, &sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sConfig.IC1Polarity = TIM_ICPOLARITY_RISING;
+  sConfig.IC1Prescaler = TIM_ICPSC_DIV1;
+  sConfig.IC1Filter = 15;
+  sConfig.Commutation_Delay = 0;
+  if (HAL_TIMEx_HallSensor_Init(&htim2, &sConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_OC2REF;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM2_Init 2 */
+
+  /* USER CODE END TIM2_Init 2 */
+
+}
+
+/**
   * @brief USART1 Initialization Function
   * @param None
   * @retval None
@@ -438,10 +510,10 @@ static void MX_GPIO_Init(void)
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOF_CLK_ENABLE();
+  __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOE_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
-  __HAL_RCC_GPIOA_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, MARKER_Pin|STAT1_Pin, GPIO_PIN_RESET);

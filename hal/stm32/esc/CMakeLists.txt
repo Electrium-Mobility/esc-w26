@@ -49,6 +49,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/../src/gate_driver.c
     ${CMAKE_SOURCE_DIR}/../src/pwm.c
     ${CMAKE_SOURCE_DIR}/../src/fault.c
+    ${CMAKE_SOURCE_DIR}/../src/gpio.c
 )
 
 # Add include paths
