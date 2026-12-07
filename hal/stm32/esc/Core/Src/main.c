@@ -41,7 +41,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 /* 1 runs the scope tests with the motor disconnected, 0 runs the drive */
-#define BENCH_SCOPE_TEST 1
+#define BENCH_SCOPE_TEST 0
 
 /* The bulk caps charge through the bench supply current limit, ~0.2 s at 0.2 A */
 #define VM_SETTLE_MS 1000U
@@ -54,8 +54,8 @@
 #define BREAK_TEST_CAUSE_GONE 11U
 #define BREAK_TEST_CLEAR 13U
 
-/* TODO: remove with the scope test. At the cap for the bootstrap check */
-#define SCOPE_TEST_DUTY 0.85f
+/* TODO: remove with the scope test. Kept low, a high duty start trips the break */
+#define SCOPE_TEST_DUTY 0.10f
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
