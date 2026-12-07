@@ -66,6 +66,6 @@
 #define MOTOR_RATED_V 24.0f
 #define MOTOR_RATED_A 3.5f
 
-// TODO: OV/UV trips, throttle window, hall mapping. Need bench values first
+// TODO: OV/UV trips, throttle window. Need bench values first
 
 /** @} */

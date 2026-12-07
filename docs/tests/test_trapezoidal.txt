@@ -1,10 +1,10 @@
 hall  step  forward U V W  reverse U V W
 101   0     PWM LOW HIZ    LOW PWM HIZ
-100   1     PWM HIZ LOW    LOW HIZ PWM
-110   2     HIZ PWM LOW    HIZ LOW PWM
+001   1     HIZ LOW PWM    HIZ PWM LOW
+011   2     LOW HIZ PWM    PWM HIZ LOW
 010   3     LOW PWM HIZ    PWM LOW HIZ
-011   4     LOW HIZ PWM    PWM HIZ LOW
-001   5     HIZ LOW PWM    HIZ PWM LOW
+110   4     HIZ PWM LOW    HIZ LOW PWM
+100   5     PWM HIZ LOW    LOW HIZ PWM
 
 forward        pass
 reverse        pass

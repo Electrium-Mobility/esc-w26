@@ -25,7 +25,7 @@
  * @brief   One row of the 6-step diagram
  */
 typedef struct {
-  uint8_t hall;                             /**< 3-bit Hall state */
+  uint8_t hall; /**< 3-bit Hall state */
   PwmPhaseState_t states[NUM_MOTOR_PHASES]; /**< U, V, W */
 } TestStep_t;
 
@@ -36,11 +36,11 @@ typedef struct {
 // written from the diagram on its own, not copied from trapezoidal.c
 static const TestStep_t forward_steps[TRAPEZOIDAL_NUM_STEPS] = {
   {5U, {PWM_PHASE_PWM, PWM_PHASE_LOW, PWM_PHASE_HIZ}}, /* 101, U to V */
-  {4U, {PWM_PHASE_PWM, PWM_PHASE_HIZ, PWM_PHASE_LOW}}, /* 100, U to W */
-  {6U, {PWM_PHASE_HIZ, PWM_PHASE_PWM, PWM_PHASE_LOW}}, /* 110, V to W */
-  {2U, {PWM_PHASE_LOW, PWM_PHASE_PWM, PWM_PHASE_HIZ}}, /* 010, V to U */
+  {1U, {PWM_PHASE_HIZ, PWM_PHASE_LOW, PWM_PHASE_PWM}}, /* 001, W to V */
   {3U, {PWM_PHASE_LOW, PWM_PHASE_HIZ, PWM_PHASE_PWM}}, /* 011, W to U */
-  {1U, {PWM_PHASE_HIZ, PWM_PHASE_LOW, PWM_PHASE_PWM}}  /* 001, W to V */
+  {2U, {PWM_PHASE_LOW, PWM_PHASE_PWM, PWM_PHASE_HIZ}}, /* 010, V to U */
+  {6U, {PWM_PHASE_HIZ, PWM_PHASE_PWM, PWM_PHASE_LOW}}, /* 110, V to W */
+  {4U, {PWM_PHASE_PWM, PWM_PHASE_HIZ, PWM_PHASE_LOW}}  /* 100, U to W */
 };
 
 static const uint8_t invalid_halls[] = {0U, 7U, 8U, 0xFFU};

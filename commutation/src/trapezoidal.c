@@ -18,25 +18,25 @@
 /*******************************************************************************************************************************
  * Private Variables
  *******************************************************************************************************************************/
-// forward order is 101, 100, 110, 010, 011, 001 (see the trapezoidal_commutation diagram)
+// forward order is 101, 001, 011, 010, 110, 100 (see the trapezoidal_commutation diagram)
 static const uint8_t hall_to_step[8] = {
     0xFFU, /* 000 */
-    5U,    /* 001 */
+    1U,    /* 001 */
     3U,    /* 010 */
-    4U,    /* 011 */
-    1U,    /* 100 */
+    2U,    /* 011 */
+    5U,    /* 100 */
     0U,    /* 101 */
-    2U,    /* 110 */
+    4U,    /* 110 */
     0xFFU  /* 111 */
 };
 
 static const PwmPhaseState_t step_to_states[TRAPEZOIDAL_NUM_STEPS][NUM_MOTOR_PHASES] = {
     {PWM_PHASE_PWM, PWM_PHASE_LOW, PWM_PHASE_HIZ}, /* U to V */
-    {PWM_PHASE_PWM, PWM_PHASE_HIZ, PWM_PHASE_LOW}, /* U to W */
-    {PWM_PHASE_HIZ, PWM_PHASE_PWM, PWM_PHASE_LOW}, /* V to W */
-    {PWM_PHASE_LOW, PWM_PHASE_PWM, PWM_PHASE_HIZ}, /* V to U */
+    {PWM_PHASE_HIZ, PWM_PHASE_LOW, PWM_PHASE_PWM}, /* W to V */
     {PWM_PHASE_LOW, PWM_PHASE_HIZ, PWM_PHASE_PWM}, /* W to U */
-    {PWM_PHASE_HIZ, PWM_PHASE_LOW, PWM_PHASE_PWM}  /* W to V */
+    {PWM_PHASE_LOW, PWM_PHASE_PWM, PWM_PHASE_HIZ}, /* V to U */
+    {PWM_PHASE_HIZ, PWM_PHASE_PWM, PWM_PHASE_LOW}, /* V to W */
+    {PWM_PHASE_PWM, PWM_PHASE_HIZ, PWM_PHASE_LOW}  /* U to W */
 };
 
 /*******************************************************************************************************************************

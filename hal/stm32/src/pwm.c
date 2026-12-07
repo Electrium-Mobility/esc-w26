@@ -75,7 +75,7 @@ void hal_pwm_init(void) {
   SET_BIT(TIM1->CR1, TIM_CR1_CEN);
 }
 
-// TODO: hal_pwm_apply_inverter_cmd once the commutation table exists
+// TODO: hal_pwm_apply_inverter_cmd, the drive sets phase states and duty directly for now
 
 void hal_pwm_disable_outputs(void) {
   // OSSI = 1 with idle states low, so every gate is driven low
